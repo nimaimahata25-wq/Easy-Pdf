@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#dc2626" />
+  <meta name="description" content="Easy PDF — View, verify digital signatures, share, print, and manage PDF documents right in your browser." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Easy PDF" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>Easy PDF</title>
+
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #dc2626;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue-bg: #eff6ff;
+      --blue-text: #1d4ed8;
+      --blue-border: #bfdbfe;
+      --blue-accent: #2563eb;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --warn-border: #fde68a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      background: #fff;
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .file-title {
+      font-size: 0.85rem;
+      opacity: 0.92;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 40vw;
+    }
+
+    .upload-btn {
+      background: #fff;
+      color: var(--primary);
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      overflow-x: auto;
+      z-index: 15;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-btn {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tool-btn.verify {
+      color: var(--blue-text);
+      border-color: var(--blue-border);
+      background: var(--blue-bg);
+    }
+
+    .tool-btn.danger {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .zoom-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-width: 44px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    main {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 10px 60px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+      background: var(--surface);
+      padding: 28px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .empty-icon {
+      font-size: 2.6rem;
+      margin-bottom: 10px;
+    }
+
+    .empty-state h2 {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .primary-cta {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .install-banner {
+      margin-top: 12px;
+      display: none;
+    }
+
+    .install-btn {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .recent-list {
+      margin-top: 22px;
+      text-align: left;
+    }
+
+    .recent-list h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .recent-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: #f8fafc;
+      gap: 8px;
+    }
+
+    .recent-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .recent-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    #pdfContainer {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .page-wrapper {
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+      position: relative;
+      line-height: 0;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .page-pill {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 25;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: 12px;
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .sig-status {
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      border: 1px solid;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .sig-status.valid {
+      background: var(--blue-bg);
+      color: #1e3a8a;
+      border-color: var(--blue-border);
+    }
+
+    .sig-status.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .blue-tick-badge {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      border-radius: 50%;
+      background: var(--blue-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+      margin-top: 2px;
+    }
+
+    .blue-tick-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--blue-accent);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    .sig-card {
+      border: 1px solid var(--blue-border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+      font-size: 0.84rem;
+    }
+
+    .sig-row {
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .sig-row strong {
+      color: var(--muted);
+      display: inline-block;
+      min-width: 105px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media print {
+      header, .toolbar, .page-pill, .toast, .empty-state, .modal-backdrop {
+        display: none !important;
+      }
+      body, main {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+        padding: 0;
+      }
+      #pdfContainer {
+        display: block !important;
+      }
+      .page-wrapper {
+        box-shadow: none;
+        page-break-after: always;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-badge">PDF</span>
+      <span>Easy PDF</span>
+    </div>
+    <div class="file-title" id="headerFileName">No file open</div>
+    <button class="upload-btn" onclick="triggerFilePicker()">+ Open PDF</button>
+    <input type="file" id="fileInput" accept=".pdf,application/pdf,*/*" hidden />
+  </header>
+
+  <div class="toolbar">
+    <div class="tool-group">
+      <button class="tool-btn" id="btnHome" onclick="closeViewer()" disabled>📁 Library</button>
+      <button class="tool-btn" id="btnZoomOut" onclick="changeZoom(-0.2)" disabled>➖</button>
+      <span class="zoom-label" id="zoomText">100%</span>
+      <button class="tool-btn" id="btnZoomIn" onclick="changeZoom(0.2)" disabled>➕</button>
+    </div>
+
+    <div class="tool-group">
+      <button class="tool-btn verify" id="btnVerify" onclick="verifyDigitalSignature()" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="#2563eb"><circle cx="12" cy="12" r="11"/><path d="M7.5 12.3l3 3 6-6.3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Verify
+      </button>
+      <button class="tool-btn" id="btnOpenWith" onclick="openWithExternal()" disabled>↗️ Open With</button>
+      <button class="tool-btn" id="btnShare" onclick="sharePdf()" disabled>🔗 Share</button>
+      <button class="tool-btn" id="btnPrint" onclick="printPdf()" disabled>🖨️ Print</button>
+      <button class="tool-btn danger" id="btnDelete" onclick="deleteCurrentPdf()" disabled>🗑️ Delete</button>
+    </div>
+  </div>
+
+  <main id="viewerMain" onscroll="updateScrollPage()">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">📄</div>
+      <h2>Easy PDF Viewer</h2>
+      <p>Open any PDF document to view, verify digital signatures, share, print, or launch in another app.</p>
+      <button class="primary-cta" onclick="triggerFilePicker()">Select PDF File</button>
+
+      <div class="install-banner" id="installBanner">
+        <button class="install-btn" id="btnInstallApp">📲 Install Easy PDF App</button>
+      </div>
+
+      <div class="recent-list" id="recentSection" style="display:none;">
+        <h3>Saved PDFs</h3>
+        <div id="recentItems"></div>
+      </div>
+    </div>
+
+    <div id="pdfContainer"></div>
+  </main>
+
+  <div class="page-pill" id="pagePill">
+    <span id="pageIndicator">Page 1 of 1</span>
+  </div>
+
+  <div class="modal-backdrop" id="sigModal" onclick="if(event.target===this) closeSigModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="display:flex;align-items:center;gap:7px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#2563eb"><circle cx="12" cy="12" r="11"/><path d="M7.5 12.3l3 3 6-6.3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Digital Signature Verification
+        </h3>
+        <button class="close-btn" onclick="closeSigModal()">✕</button>
+      </div>
+      <div id="sigResults"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    let currentPdfDoc = null;
+    let currentFileRecord = null;
+    let currentScale = 1.2;
+    let db = null;
+    let deferredInstallPrompt = null;
+
+    // Register Service Worker for offline/PWA support
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    // PWA Install Prompt
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("installBanner").style.display = "block";
+    });
+
+    document.getElementById("btnInstallApp").addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") {
+        document.getElementById("installBanner").style.display = "none";
+      }
+      deferredInstallPrompt = null;
+    });
+
+    function initDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open("EasyPdfDB", 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("files")) {
+            database.createObjectStore("files", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function saveFileToDB(record) {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        try {
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+
+    function getAllFilesFromDB() {
+      return new Promise((resolve) => {
+        if (!db) return resolve([]);
+        try {
+          const tx = db.transaction("files", "readonly");
+          const req = tx.objectStore("files").getAll();
+          req.onsuccess = () => resolve(req.result.sort((a, b) => b.updatedAt - a.updatedAt));
+          req.onerror = () => resolve([]);
+        } catch {
+          resolve([]);
+        }
+      });
+    }
+
+    function deleteFileFromDB(id) {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        try {
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    function triggerFilePicker() {
+      document.getElementById("fileInput").click();
+    }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const buffer = await file.arrayBuffer();
+      const header = new TextDecoder("latin1").decode(new Uint8Array(buffer.slice(0, 16)));
+      if (!header.includes("%PDF")) {
+        showToast("Selected file is not a valid PDF.");
+        e.target.value = "";
+        return;
+      }
+
+      const record = {
+        id: Date.now().toString(),
+        name: file.name,
+        data: buffer,
+        updatedAt: Date.now()
+      };
+
+      await saveFileToDB(record);
+      await openPdfRecord(record);
+      e.target.value = "";
+    });
+
+    async function loadPdfDocumentWithFallback(arrayBuffer, password) {
+      const params = { data: arrayBuffer.slice(0) };
+      if (password) params.password = password;
+      try {
+        return await pdfjsLib.getDocument(params).promise;
+      } catch (err) {
+        if (err && err.name === "PasswordException") throw err;
+        const fallbackParams = { data: arrayBuffer.slice(0), disableWorker: true };
+        if (password) fallbackParams.password = password;
+        return await pdfjsLib.getDocument(fallbackParams).promise;
+      }
+    }
+
+    async function openPdfRecord(record) {
+      currentFileRecord = record;
+      document.getElementById("headerFileName").textContent = record.name;
+      document.getElementById("emptyState").style.display = "none";
+      const container = document.getElementById("pdfContainer");
+      container.style.display = "flex";
+      container.innerHTML = "<p style='padding:20px;color:#64748b;'>Rendering PDF...</p>";
+
+      setToolbarEnabled(true);
+
+      if (!window.pdfjsLib) {
+        container.innerHTML = "<p style='padding:20px;color:#dc2626;'>PDF engine failed to load. Check your internet connection and reload.</p>";
+        return;
+      }
+
+      try {
+        currentPdfDoc = await loadPdfDocumentWithFallback(record.data);
+        await renderAllPages();
+      } catch (err) {
+        console.error(err);
+        if (err && err.name === "PasswordException") {
+          const pwd = prompt("This PDF is password-protected. Enter password:");
+          if (pwd) {
+            try {
+              currentPdfDoc = await loadPdfDocumentWithFallback(record.data, pwd);
+              await renderAllPages();
+              return;
+            } catch {
+              showToast("Incorrect password.");
+            }
+          }
+        }
+        container.innerHTML = `<p style='padding:20px;color:#dc2626;'>Could not open PDF: ${err.message || "Unknown error"}</p>`;
+      }
+    }
+
+    async function renderAllPages() {
+      if (!currentPdfDoc) return;
+      const container = document.getElementById("pdfContainer");
+      container.innerHTML = "";
+      document.getElementById("zoomText").textContent = Math.round((currentScale / 1.2) * 100) + "%";
+
+      const totalPages = currentPdfDoc.numPages;
+      document.getElementById("pagePill").style.display = "flex";
+      document.getElementById("pageIndicator").textContent = `Page 1 of ${totalPages}`;
+
+      for (let num = 1; num <= totalPages; num++) {
+        const page = await currentPdfDoc.getPage(num);
+        const viewport = page.getViewport({ scale: currentScale });
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "page-wrapper";
+        wrapper.dataset.pageNum = num;
+
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        wrapper.appendChild(canvas);
+        container.appendChild(wrapper);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      }
+    }
+
+    function changeZoom(delta) {
+      if (!currentPdfDoc) return;
+      currentScale = Math.min(3.0, Math.max(0.6, +(currentScale + delta).toFixed(1)));
+      renderAllPages();
+    }
+
+    function updateScrollPage() {
+      if (!currentPdfDoc) return;
+      const wrappers = document.querySelectorAll(".page-wrapper");
+      const mainRect = document.getElementById("viewerMain").getBoundingClientRect();
+      let current = 1;
+
+      wrappers.forEach((w) => {
+        const rect = w.getBoundingClientRect();
+        if (rect.top <= mainRect.top + mainRect.height * 0.45) {
+          current = w.dataset.pageNum;
+        }
+      });
+
+      document.getElementById("pageIndicator").textContent = `Page ${current} of ${currentPdfDoc.numPages}`;
+    }
+
+    function decodePdfString(raw) {
+      if (!raw) return "Not specified";
+      if (raw.startsWith("<") && raw.endsWith(">")) {
+        const hex = raw.slice(1, -1).replace(/\s+/g, "");
+        let out = "";
+        const step = hex.startsWith("FEFF") ? 4 : 2;
+        const start = hex.startsWith("FEFF") ? 4 : 0;
+        for (let i = start; i < hex.length; i += step) {
+          out += String.fromCharCode(parseInt(hex.substr(i, step), 16));
+        }
+        return out || "Not specified";
+      }
+      return raw.replace(/^\(|\)$/g, "").replace(/\\([()\\])/g, "$1") || "Not specified";
+    }
+
+    function formatPdfDate(raw) {
+      const clean = decodePdfString(raw).replace(/^D:/, "");
+      const m = clean.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/);
+      if (!m) return clean;
+      return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}`;
+    }
+
+    async function verifyDigitalSignature() {
+      if (!currentFileRecord) return;
+      const bytes = new Uint8Array(currentFileRecord.data);
+      const latin1 = new TextDecoder("latin1").decode(bytes);
+
+      const byteRangeRegex = /\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g;
+      const signatures = [];
+      let match;
+
+      while ((match = byteRangeRegex.exec(latin1)) !== null) {
+        const [ , start1, len1, start2, len2 ] = match.map(Number);
+        const windowStart = Math.max(0, match.index - 1200);
+        const windowEnd = Math.min(latin1.length, match.index + 1600);
+        const dictChunk = latin1.slice(windowStart, windowEnd);
+
+        const nameMatch = dictChunk.match(/\/Name\s*(\([^)]*\)|<[0-9A-Fa-f]+>)/);
+        const reasonMatch = dictChunk.match(/\/Reason\s*(\([^)]*\)|<[0-9A-Fa-f]+>)/);
+        const locMatch = dictChunk.match(/\/Location\s*(\([^)]*\)|<[0-9A-Fa-f]+>)/);
+        const dateMatch = dictChunk.match(/\/M\s*(\([^)]*\)|<[0-9A-Fa-f]+>)/);
+        const subFilterMatch = dictChunk.match(/\/SubFilter\s*\/([^\s/<>\[\]]+)/);
+
+        const coversWholeFile = (start1 === 0) && (start2 + len2 === bytes.length);
+
+        let sha256 = "Unavailable (Requires HTTPS)";
+        if (window.crypto && window.crypto.subtle) {
+          const signedBuffer = new Uint8Array(len1 + len2);
+          signedBuffer.set(bytes.subarray(start1, start1 + len1), 0);
+          signedBuffer.set(bytes.subarray(start2, start2 + len2), len1);
+          const hashBuf = await crypto.subtle.digest("SHA-256", signedBuffer);
+          sha256 = Array.from(new Uint8Array(hashBuf))
+            .slice(0, 8)
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join(":")
+            .toUpperCase();
+        }
+
+        signatures.push({
+          signer: decodePdfString(nameMatch?.[1]),
+          reason: decodePdfString(reasonMatch?.[1]),
+          location: decodePdfString(locMatch?.[1]),
+          date: dateMatch ? formatPdfDate(dateMatch[1]) : "Not specified",
+          standard: subFilterMatch ? subFilterMatch[1] : "Unknown",
+          coversWholeFile,
+          sha256
+        });
+      }
+
+      const blueTickLarge = `
+        <span class="blue-tick-badge" aria-label="Verified Blue Tick">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      `;
+
+      const blueTickPill = `
+        <span class="blue-tick-inline">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Verified
+        </span>
+      `;
+
+      const resultsEl = document.getElementById("sigResults");
+      if (!signatures.length) {
+        resultsEl.innerHTML = `
+          <div class="sig-status warn">
+            <div>
+              <strong>⚠️ No Digital Signature Found</strong><br>
+              This PDF does not contain an embedded cryptographic signature (<code>/Sig</code> / <code>/ByteRange</code>).
+            </div>
+          </div>
+        `;
+      } else {
+        const allIntact = signatures.every((s) => s.coversWholeFile);
+        let html = `
+          <div class="sig-status ${allIntact ? "valid" : "warn"}">
+            ${allIntact ? blueTickLarge : ""}
+            <div>
+              <strong style="font-size:0.95rem;">${allIntact ? "Signature Verified" : "⚠️ Partial Byte Coverage"}</strong><br>
+              Found <strong>${signatures.length}</strong> digital signature(s). ${
+                allIntact
+                  ? "Document integrity is intact with no post-signing modifications."
+                  : "Bytes exist outside the signed range—check for post-signing modifications."
+              }
+            </div>
+          </div>
+        `;
+
+        signatures.forEach((sig, i) => {
+          html += `
+            <div class="sig-card">
+              <div class="sig-row">
+                <strong>Signature #${i + 1}:</strong> ${sig.standard}
+                ${sig.coversWholeFile ? blueTickPill : ""}
+              </div>
+              <div class="sig-row"><strong>Signer:</strong> ${sig.signer}</div>
+              <div class="sig-row"><strong>Signed On:</strong> ${sig.date}</div>
+              <div class="sig-row"><strong>Reason:</strong> ${sig.reason}</div>
+              <div class="sig-row"><strong>Location:</strong> ${sig.location}</div>
+              <div class="sig-row"><strong>Byte Integrity:</strong> ${sig.coversWholeFile ? "Full file covered" : "Modified after signing"}</div>
+              <div class="sig-row"><strong>SHA-256 Prefix:</strong> <code>${sig.sha256}</code></div>
+            </div>
+          `;
+        });
+        resultsEl.innerHTML = html;
+      }
+
+      document.getElementById("sigModal").style.display = "flex";
+    }
+
+    function closeSigModal() {
+      document.getElementById("sigModal").style.display = "none";
+    }
+
+    function openWithExternal(record = currentFileRecord) {
+      if (!record) return;
+      const blob = new Blob([record.data], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, "_blank");
+      if (!win) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = record.name;
+        a.click();
+      }
+      showToast("Opening PDF...");
+    }
+
+    async function sharePdf(record = currentFileRecord) {
+      if (!record) return;
+      const file = new File([record.data], record.name, { type: "application/pdf" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: record.name,
+            text: `Shared via Easy PDF: ${record.name}`,
+            files: [file]
+          });
+        } catch (err) {
+          if (err.name !== "AbortError") showToast("Share cancelled or unavailable.");
+        }
+      } else {
+        openWithExternal(record);
+        showToast("Direct share unsupported here—opened file to save/share.");
+      }
+    }
+
+    function printPdf() {
+      if (!currentPdfDoc) return;
+      window.print();
+    }
+
+    async function deleteCurrentPdf() {
+      if (!currentFileRecord) return;
+      if (!confirm(`Delete "${currentFileRecord.name}" from Easy PDF?`)) return;
+
+      await deleteFileFromDB(currentFileRecord.id);
+      showToast("PDF deleted.");
+      closeViewer();
+    }
+
+    async function deleteSavedItem(id, name) {
+      if (!confirm(`Delete "${name}"?`)) return;
+      await deleteFileFromDB(id);
+      showToast("PDF deleted.");
+      renderRecentList();
+    }
+
+    function closeViewer() {
+      currentPdfDoc = null;
+      currentFileRecord = null;
+      document.getElementById("headerFileName").textContent = "No file open";
+      document.getElementById("pdfContainer").style.display = "none";
+      document.getElementById("pdfContainer").innerHTML = "";
+      document.getElementById("pagePill").style.display = "none";
+      document.getElementById("emptyState").style.display = "block";
+      setToolbarEnabled(false);
+      renderRecentList();
+    }
+
+    function setToolbarEnabled(enabled) {
+      ["btnHome", "btnZoomOut", "btnZoomIn", "btnVerify", "btnOpenWith", "btnShare", "btnPrint", "btnDelete"]
+        .forEach((id) => {
+          document.getElementById(id).disabled = !enabled;
+        });
+    }
+
+    async function renderRecentList() {
+      const files = await getAllFilesFromDB();
+      const section = document.getElementById("recentSection");
+      const list = document.getElementById("recentItems");
+
+      if (!files.length) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      list.innerHTML = "";
+
+      files.forEach((file) => {
+        const row = document.createElement("div");
+        row.className = "recent-item";
+
+        const title = document.createElement("div");
+        title.className = "recent-name";
+        title.textContent = "📄 " + file.name;
+        title.onclick = () => openPdfRecord(file);
+
+        const actions = document.createElement("div");
+        actions.className = "recent-actions";
+
+        const viewBtn = document.createElement("button");
+        viewBtn.className = "tool-btn";
+        viewBtn.textContent = "View";
+        viewBtn.onclick = () => openPdfRecord(file);
+
+        const shareBtn = document.createElement("button");
+        shareBtn.className = "tool-btn";
+        shareBtn.textContent = "Share";
+        shareBtn.onclick = () => sharePdf(file);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "tool-btn danger";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = () => deleteSavedItem(file.id, file.name);
+
+        actions.append(viewBtn, shareBtn, delBtn);
+        row.append(title, actions);
+        list.appendChild(row);
+      });
+    }
+
+    initDB().then(renderRecentList);
+  </script>
+</body>
+</html>

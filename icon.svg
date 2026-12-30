@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#dc2626"/>
+  <path d="M148 96h148l76 76v224a24 24 0 0 1-24 24H148a24 24 0 0 1-24-24V120a24 24 0 0 1 24-24z" fill="#ffffff"/>
+  <path d="M296 96v76h76z" fill="#fecaca"/>
+  <text x="248" y="295" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="82" fill="#dc2626">PDF</text>
+  <circle cx="364" cy="364" r="64" fill="#2563eb" stroke="#ffffff" stroke-width="10"/>
+  <path d="M336 365l19 19 38-39" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
