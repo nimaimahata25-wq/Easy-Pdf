@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Easy PDF" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json?v=2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Easy PDF</title>
 
   <!-- PDF.js CDN -->
@@ -537,14 +537,12 @@
     let db = null;
     let deferredInstallPrompt = null;
 
-    // Register Service Worker for offline/PWA support
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
 
-    // PWA Install Prompt
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
@@ -563,6 +561,7 @@
 
     function initDB() {
       return new Promise((resolve) => {
+        if (db) return resolve(db);
         if (!window.indexedDB) return resolve(null);
         const req = indexedDB.open("EasyPdfDB", 1);
         req.onupgradeneeded = (e) => {
@@ -633,29 +632,47 @@
       document.getElementById("fileInput").click();
     }
 
-    document.getElementById("fileInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
+    async function ingestFile(file) {
       if (!file) return;
-
       const buffer = await file.arrayBuffer();
-      const header = new TextDecoder("latin1").decode(new Uint8Array(buffer.slice(0, 16)));
+      const header = new TextDecoder("latin1").decode(new Uint8Array(buffer.slice(0, 32)));
       if (!header.includes("%PDF")) {
         showToast("Selected file is not a valid PDF.");
-        e.target.value = "";
         return;
       }
 
       const record = {
         id: Date.now().toString(),
-        name: file.name,
+        name: file.name || "document.pdf",
         data: buffer,
         updatedAt: Date.now()
       };
 
+      await initDB();
       await saveFileToDB(record);
       await openPdfRecord(record);
+    }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      await ingestFile(file);
       e.target.value = "";
     });
+
+    // Handle PDF files launched from Android's "Open with" menu (WebAPK File Handling API)
+    if ("launchQueue" in window) {
+      window.launchQueue.setConsumer(async (launchParams) => {
+        if (!launchParams.files || !launchParams.files.length) return;
+        try {
+          const fileHandle = launchParams.files[0];
+          const file = await fileHandle.getFile();
+          await ingestFile(file);
+        } catch (err) {
+          console.error("LaunchQueue error:", err);
+          showToast("Failed to open external PDF.");
+        }
+      });
+    }
 
     async function loadPdfDocumentWithFallback(arrayBuffer, password) {
       const params = { data: arrayBuffer.slice(0) };
@@ -770,7 +787,7 @@
         }
         return out || "Not specified";
       }
-      return raw.replace(/^\(|\)$/g, "").replace(/\\([()\\])/g, "$1") || "Not specified";
+      return raw.replace(/^\(|\)$/g, "").replace(/\([()\])/g, "$1") || "Not specified";
     }
 
     function formatPdfDate(raw) {

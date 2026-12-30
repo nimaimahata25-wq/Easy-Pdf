@@ -1,8 +1,10 @@
-const CACHE_NAME = "easy-pdf-v3-cache-v1";
+const CACHE_NAME = "easy-pdf-v3-webapk-v2";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json",
+  "./manifest.json?v=2",
+  "./icon-192.png",
+  "./icon-512.png",
   "./icon.svg"
 ];
 

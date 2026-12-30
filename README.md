@@ -1,16 +1,17 @@
-# Easy PDF
+# Easy PDF (Deployment Ready — WebAPK + Android Open With)
 
-A lightweight, installable Progressive Web App (PWA) for viewing, verifying digital signatures, sharing, and printing PDF documents directly in the browser on GitHub Pages.
+A lightweight, installable Progressive Web App (PWA) for viewing, verifying digital signatures (with Blue Tick seal), sharing, and printing PDF documents on GitHub Pages.
 
-## Features
-- **View:** Multi-page PDF rendering with zoom controls and offline local storage (`IndexedDB`).
-- **Verify (Blue Tick):** Inspects embedded cryptographic digital signatures (`/Sig` / `/ByteRange`), signer metadata, timestamp, and SHA-256 byte integrity.
-- **Open With:** Launches the PDF in a new browser tab to trigger the system external app chooser.
-- **Share:** Shares the PDF file directly via the native OS share sheet (`Web Share API`).
-- **Print & Delete:** Direct print formatting and local library cleanup.
+## Included Files
+- `index.html` — Core PDF viewer, digital signature inspector, and `window.launchQueue` file handler.
+- `manifest.json` — PWA manifest with `file_handlers` (`application/pdf`, `.pdf`) and PNG icons for Android WebAPK registration.
+- `sw.js` — Service worker for offline app-shell caching.
+- `icon-192.png` & `icon-512.png` — Required PNG icons so Android Chrome builds a full WebAPK.
+- `icon.svg` — Scalable vector icon.
+- `.nojekyll` — Ensures GitHub Pages serves all files directly without Jekyll processing.
 
 ## GitHub Pages Deployment
-1. Upload `index.html`, `manifest.json`, `sw.js`, `icon.svg`, and `.nojekyll` to the root of your GitHub repository.
-2. Open **Settings → Pages → Build and deployment → Source**.
-3. Select **Deploy from a branch**, choose `main` (`/root`), and click **Save**.
-4. Open `https://<your-username>.github.io/<repo-name>/` in Chrome and tap **Install Easy PDF App** (or **Add to Home Screen**).
+1. Upload all files in this folder to the root of your GitHub repository.
+2. Go to **Settings → Pages → Build and deployment → Source**, select **Deploy from a branch**, pick `main` (`/root`), and click **Save**.
+3. Open `https://<your-username>.github.io/<repo-name>/` in **Google Chrome** on Android.
+4. Uninstall any previous shortcut first, then tap **⋮ → Install app** (or **Install Easy PDF App**) so Android registers **Easy PDF** in the system **Open with** menu.
